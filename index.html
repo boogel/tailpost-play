@@ -1,20 +1,38 @@
 <!doctype html>
 <html lang="he" dir="rtl"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#081e30"><meta property="og:title" content="Tailpost • דואר האיים"><meta property="og:description" content="חמישה עולמות, שישים שלבים ורכבת דואר אחת."><title>Tailpost 0.5 • קניון השקיעה</title>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#081e30"><meta property="og:title" content="Tailpost • דואר האיים"><meta property="og:description" content="חמישה עולמות, שישים שלבים ורכבת דואר אחת."><title>Tailpost 0.6 • דואר האיים</title>
 <style>html,body{margin:0;height:100%;background:#082235;overscroll-behavior:none}
 #boot{display:grid;place-content:center;text-align:center;color:#fef3da;font:700 20px Arial;height:100%;background:linear-gradient(#043e59,#071a2d)}
 b{font:bold italic 48px Arial;color:#fff3c6;text-shadow:0 3px #123e49,-2px -2px #123e49,2px 0 #123e49}span{padding:15px}</style>
 <body><div id="boot"><b>Tailpost</b><span>מכינים את הרכבות…</span></div>
 <script>
-const bundles={"game.bin":["d2eedab7e86cb101",[["assets/AssetManifest.bin",1021],["assets/AssetManifest.bin.json",1366],["assets/FontManifest.json",352],["assets/NOTICES",1374121],["assets/assets/DejaVuSans.ttf",757076],["assets/assets/LICENSE_DEJAVU",5019],["assets/assets/LICENSE_LIBERATION",4414],["assets/assets/LiberationSans-Bold.ttf",137052],["assets/assets/LiberationSans-Regular.ttf",139512],["assets/assets/islands.json",4788],["assets/fonts/MaterialIcons-Regular.otf",4856],["assets/fonts/fallback/Roboto-Regular.ttf",171676],["assets/packages/material_ui/shaders/ink_sparkle.frag",8890],["assets/shaders/ink_sparkle.frag",8890],["assets/shaders/stretch_effect.frag",6737],["main",2187879]]],"trains.bin":["6d2489d685ef6bba",[["assets/assets/canyon_cover.png",2352811],["assets/assets/canyon_frame.png",2241067],["assets/assets/canyon_kit.png",1688740],["assets/assets/fleet.png",1502593],["assets/assets/parcels.png",2247727],["assets/assets/stations.png",1939973]]],"scenes.bin":["80e682f83f0a6ed7",[["assets/assets/frames.png",2635304],["assets/assets/gadgets.png",2891210],["assets/assets/hud.png",1865052],["assets/assets/journeys.png",3148006]]],"runtime.bin":["f5669c271be29c31",[["kit",87031],["wasm",7315452]]]};
+const bundles={"game-0.6.bin":["b36263b310b9df09",[["assets/AssetManifest.bin",1072],["assets/AssetManifest.bin.json",1434],["assets/FontManifest.json",352],["assets/NOTICES",1374121],["assets/assets/DejaVuSans.ttf",757076],["assets/assets/LICENSE_DEJAVU",5019],["assets/assets/LICENSE_LIBERATION",4414],["assets/assets/LiberationSans-Bold.ttf",137052],["assets/assets/LiberationSans-Regular.ttf",139512],["assets/assets/islands.json",4788],["assets/assets/rewards.png",2158155],["assets/fonts/MaterialIcons-Regular.otf",5468],["assets/fonts/fallback/Roboto-Regular.ttf",171676],["assets/packages/material_ui/shaders/ink_sparkle.frag",8890],["assets/shaders/ink_sparkle.frag",8890],["assets/shaders/stretch_effect.frag",6737],["main",2209996]]],"trains.bin":["6d2489d685ef6bba",[["assets/assets/canyon_cover.png",2352811],["assets/assets/canyon_frame.png",2241067],["assets/assets/canyon_kit.png",1688740],["assets/assets/fleet.png",1502593],["assets/assets/parcels.png",2247727],["assets/assets/stations.png",1939973]]],"scenes.bin":["80e682f83f0a6ed7",[["assets/assets/frames.png",2635304],["assets/assets/gadgets.png",2891210],["assets/assets/hud.png",1865052],["assets/assets/journeys.png",3148006]]],"runtime.bin":["f5669c271be29c31",[["kit",87031],["wasm",7315452]]]};
 const files=Object.create(null);
 const bytes=arr=>arr;
 const download=window.fetch.bind(window);
+const totalBytes=Object.values(bundles).reduce((s,[,entries])=>s+entries.reduce((n,[,v])=>n+v,0),0);
+let loadedBytes=0;
+const showProgress=n=>{
+ loadedBytes+=n;
+ const notice=document.querySelector('#boot span');
+ if(notice) notice.textContent=loadedBytes===totalBytes?'הרכבות מוכנות, פותחים את התחנה…':'טוענים את המשחק • '+Math.floor(loadedBytes*100/totalBytes)+'%';
+};
 const loaded=Promise.all(Object.entries(bundles).map(async ([name,[hash,entries]])=>{
  const response=await download(name+'?v='+hash);
  if(!response.ok)throw new Error('Download failed '+name);
- const buffer=await response.arrayBuffer();let offset=0;
+ const size=entries.reduce((s,[,n])=>s+n,0);
+ let buffer;
+ if(response.body && response.body.getReader){
+   const reader=response.body.getReader(), data=new Uint8Array(size);let count=0;
+   for(;;){
+     const {value,done}=await reader.read();if(done)break;
+     data.set(value,count);count+=value.length;showProgress(value.length);
+   }
+   if(count!==size) throw new Error('Incomplete file '+name);
+   buffer=data.buffer;
+ }else{buffer=await response.arrayBuffer();showProgress(buffer.byteLength)}
+ let offset=0;
  for(const [key,n] of entries){files[key]=new Uint8Array(buffer,offset,n);offset+=n}
  if(offset!==buffer.byteLength)throw new Error('Bad size '+name);
 }));
